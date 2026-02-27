@@ -1,5 +1,34 @@
+# Firebase
 .firebase
-.github
 .firebaserc
-
 /.firebase
+
+# Dependencies
+node_modules
+.pnpm-store
+
+# Next.js
+apps/web/.next
+apps/web/out
+
+# Build artifacts
+apps/web/.turbo
+packages/shared/dist
+packages/shared/*.tsbuildinfo
+packages/contracts/artifacts
+packages/contracts/cache
+packages/contracts/typechain-types
+
+# Environment
+.env
+.env.local
+.env.production
+.env.staging
+apps/web/.env.local
+apps/web/.env.production
+
+# OS
+.DS_Store
+
+# Editor
+.github
