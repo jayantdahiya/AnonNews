@@ -7,6 +7,7 @@ import {
 import { createPublicClient, http } from "viem";
 import { base, baseSepolia, sepolia } from "wagmi/chains";
 
+import { emitCounter, emitMetric } from "@/src/lib/metrics/emit";
 import { RpcHealthMonitor, type RpcHealthSnapshot } from "./health-check";
 
 type RpcFallbackClient = {
@@ -67,18 +68,33 @@ export function getRpcFallbackClient(
     const rpcClient: RpcFallbackClient = {
         async readContract(parameters) {
             let lastError: unknown;
-
             for (let attempt = 1; attempt <= retryPolicy.maxAttempts; attempt += 1) {
                 const { index } = monitor.pickEndpoint();
                 const selectedClient = clients[index];
+                const endpoint = endpoints[index];
 
                 try {
                     const result = await selectedClient.readContract(parameters);
                     monitor.recordSuccess(index);
+                    emitMetric("rpc.success_rate", 1, {
+                        chainId,
+                        endpointId: endpoint.id,
+                        tier: endpoint.tier,
+                    });
                     return result;
                 } catch (error) {
                     lastError = error;
                     monitor.recordFailure(index);
+                    emitMetric("rpc.success_rate", 0, {
+                        chainId,
+                        endpointId: endpoint.id,
+                        tier: endpoint.tier,
+                    });
+                    emitCounter("rpc.failover.count", {
+                        chainId,
+                        endpointId: endpoint.id,
+                        attempt,
+                    });
 
                     if (attempt < retryPolicy.maxAttempts) {
                         const delay = retryPolicy.baseDelayMs * 2 ** (attempt - 1);

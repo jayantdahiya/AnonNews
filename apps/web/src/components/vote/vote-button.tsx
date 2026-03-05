@@ -17,45 +17,86 @@ type VoteButtonProps = {
 export function VoteButton({ postId, postAuthor, currentVotes, onVoteSuccess }: VoteButtonProps) {
     const { address } = useAccount();
     const [optimisticVotes, setOptimisticVotes] = useState(currentVotes);
+    const optimisticVotesRef = useRef(currentVotes);
     const prevTxHashRef = useRef<`0x${string}` | undefined>();
+    const hasConfirmedRef = useRef(false);
+    const hasFailedReceiptRef = useRef(false);
 
     const { writeContract, data: txHash, isPending: isWritePending, error: writeError } = useWriteContract();
 
-    const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+    const {
+        isLoading: isConfirming,
+        isSuccess: isConfirmed,
+        isError: isReceiptError,
+        error: receiptError,
+        data: receipt,
+    } = useWaitForTransactionReceipt({
         hash: txHash,
+        confirmations: 1,
     });
 
     const tx = useTxMachine({
         onSuccess: () => {
-            onVoteSuccess?.(optimisticVotes);
+            onVoteSuccess?.(optimisticVotesRef.current);
         },
     });
 
     useEffect(() => {
+        optimisticVotesRef.current = optimisticVotes;
+    }, [optimisticVotes]);
+
+    useEffect(() => {
         if (txHash && txHash !== prevTxHashRef.current) {
             prevTxHashRef.current = txHash;
+            hasConfirmedRef.current = false;
+            hasFailedReceiptRef.current = false;
             tx.submit(txHash);
         }
-    }, [txHash, tx]);
+    }, [txHash, tx.submit]);
 
     useEffect(() => {
         if (isWritePending) {
             tx.start();
         }
-    }, [isWritePending, tx]);
+    }, [isWritePending, tx.start]);
 
     useEffect(() => {
         if (isConfirming) {
             tx.pending();
         }
-    }, [isConfirming, tx]);
+    }, [isConfirming, tx.pending]);
+
+    useEffect(() => {
+        if (!isConfirmed || !txHash || hasConfirmedRef.current) {
+            return;
+        }
+
+        if (tx.state.status !== "submitted" && tx.state.status !== "pending") {
+            return;
+        }
+
+        hasConfirmedRef.current = true;
+        const confirmations = Number(receipt?.confirmations ?? 1);
+        tx.confirm({ confirmations });
+    }, [isConfirmed, txHash, receipt, tx.confirm, tx.state.status]);
+
+    useEffect(() => {
+        if (!isReceiptError || hasFailedReceiptRef.current) {
+            return;
+        }
+
+        hasFailedReceiptRef.current = true;
+        const message = receiptError instanceof Error ? receiptError.message : "Transaction confirmation failed";
+        setOptimisticVotes(currentVotes);
+        tx.fail(message);
+    }, [isReceiptError, receiptError, currentVotes, tx.fail]);
 
     useEffect(() => {
         if (writeError) {
             setOptimisticVotes(currentVotes);
             tx.fail(writeError.message);
         }
-    }, [writeError, currentVotes, tx]);
+    }, [writeError, currentVotes, tx.fail]);
 
     const isOwnPost = address?.toLowerCase() === postAuthor.toLowerCase();
     const isDisabled =
@@ -75,6 +116,7 @@ export function VoteButton({ postId, postAuthor, currentVotes, onVoteSuccess }: 
         }
 
         const newVotes = optimisticVotes + 1;
+        optimisticVotesRef.current = newVotes;
         setOptimisticVotes(newVotes);
 
         writeContract(

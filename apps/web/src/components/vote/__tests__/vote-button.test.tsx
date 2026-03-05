@@ -119,6 +119,9 @@ describe("VoteButton", () => {
     } as unknown as ReturnType<typeof useWriteContract>);
     useWaitForTransactionReceiptMock.mockReturnValue({
       isLoading: false,
+      isSuccess: false,
+      isError: false,
+      error: undefined,
     } as unknown as ReturnType<typeof useWaitForTransactionReceipt>);
     const user = userEvent.setup();
 
@@ -134,6 +137,48 @@ describe("VoteButton", () => {
     await user.click(screen.getByRole("button", { name: /vote for post 4/i }));
 
     expect(writeContract).toHaveBeenCalled();
+    expect(onVoteSuccess).not.toHaveBeenCalled();
+  });
+
+  it("calls onVoteSuccess only after receipt confirmation", async () => {
+    const onVoteSuccess = vi.fn();
+    let currentTxHash: `0x${string}` | undefined;
+    const writeContract = vi.fn(() => {
+      currentTxHash = "0xabc" as `0x${string}`;
+    });
+    useAccountMock.mockReturnValue({
+      address: "0x4444444444444444444444444444444444444444",
+    } as unknown as ReturnType<typeof useAccount>);
+    useWriteContractMock.mockImplementation(
+      () =>
+        ({
+          writeContract,
+          data: currentTxHash,
+          isPending: false,
+          error: undefined,
+        }) as unknown as ReturnType<typeof useWriteContract>,
+    );
+    useWaitForTransactionReceiptMock.mockReturnValue({
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      data: { confirmations: 1 },
+      error: undefined,
+    } as unknown as ReturnType<typeof useWaitForTransactionReceipt>);
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <VoteButton
+        postId={6}
+        postAuthor="0x5555555555555555555555555555555555555555"
+        currentVotes={6}
+        onVoteSuccess={onVoteSuccess}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /vote for post 6/i }));
+
+    await waitFor(() => expect(onVoteSuccess).toHaveBeenCalledWith(7));
   });
 
   it("shows error feedback on failure", async () => {

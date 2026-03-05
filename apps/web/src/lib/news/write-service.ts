@@ -1,5 +1,7 @@
 import { uploadFile, uploadJson } from "@/src/lib/ipfs/client";
 import { ANONEWS_ABI, CONTRACT_ADDRESS } from "@/src/lib/contracts/client";
+import { ContractCallError, WalletActionRejectedError } from "@/src/lib/errors/app-error";
+import { reportError } from "@/src/lib/errors/report-error";
 import type { WalletClient } from "viem";
 
 export type SubmitPostArgs = {
@@ -26,22 +28,38 @@ export async function submitPost({
     walletClient,
     account,
 }: SubmitPostArgs): Promise<`0x${string}`> {
-    let mediaUrl: string | undefined;
+    try {
+        let mediaUrl: string | undefined;
 
-    if (media) {
-        mediaUrl = await uploadFile(media);
+        if (media) {
+            mediaUrl = await uploadFile(media);
+        }
+
+        const metadataUrl = await uploadJson({ headline, body, media: mediaUrl });
+
+        const txHash = await walletClient.writeContract({
+            address: CONTRACT_ADDRESS,
+            abi: ANONEWS_ABI,
+            functionName: "postNews",
+            args: [metadataUrl],
+            account,
+            chain: walletClient.chain ?? undefined,
+        });
+
+        return txHash;
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown wallet write error";
+        const isRejected = /rejected|denied/i.test(message);
+        const appError = isRejected
+            ? new WalletActionRejectedError(message, { operation: "postNews" }, error)
+            : new ContractCallError(message, { operation: "postNews" }, error);
+
+        reportError(appError, {
+            operation: "submitPost",
+            route: "/post",
+            chainId: walletClient.chain?.id,
+        });
+
+        throw appError;
     }
-
-    const metadataUrl = await uploadJson({ headline, body, media: mediaUrl });
-
-    const txHash = await walletClient.writeContract({
-        address: CONTRACT_ADDRESS,
-        abi: ANONEWS_ABI,
-        functionName: "postNews",
-        args: [metadataUrl],
-        account,
-        chain: walletClient.chain ?? undefined,
-    });
-
-    return txHash;
 }

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitPost } from "@/src/lib/news/write-service";
 import { useTxMachine } from "@/src/components/tx/tx-status-toast";
+import { reportError } from "@/src/lib/errors/report-error";
 
 const schema = z.object({
     headline: z.string().min(5, "Headline must be at least 5 characters").max(200, "Headline too long"),
@@ -28,9 +29,18 @@ export function CreatePostForm() {
     const [mediaFile, setMediaFile] = useState<File | undefined>();
     const [mediaPreview, setMediaPreview] = useState<string | undefined>();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const hasConfirmedRef = useRef(false);
+    const hasFailedReceiptRef = useRef(false);
 
-    const { isLoading: isConfirming } = useWaitForTransactionReceipt({
+    const {
+        isLoading: isConfirming,
+        isSuccess: isConfirmed,
+        isError: isReceiptError,
+        error: receiptError,
+        data: receipt,
+    } = useWaitForTransactionReceipt({
         hash: txHash,
+        confirmations: 1,
     });
 
     const tx = useTxMachine({
@@ -43,7 +53,36 @@ export function CreatePostForm() {
         if (isConfirming && txHash) {
             tx.pending();
         }
-    }, [isConfirming, txHash, tx]);
+    }, [isConfirming, txHash, tx.pending]);
+
+    useEffect(() => {
+        if (!isConfirmed || !txHash || hasConfirmedRef.current) {
+            return;
+        }
+
+        if (tx.state.status !== "submitted" && tx.state.status !== "pending") {
+            return;
+        }
+
+        hasConfirmedRef.current = true;
+        const confirmations = Number(receipt?.confirmations ?? 1);
+        tx.confirm({ confirmations });
+    }, [isConfirmed, txHash, receipt, tx.confirm, tx.state.status]);
+
+    useEffect(() => {
+        if (!isReceiptError || hasFailedReceiptRef.current) {
+            return;
+        }
+
+        hasFailedReceiptRef.current = true;
+        const message = receiptError instanceof Error ? receiptError.message : "Transaction confirmation failed";
+        tx.fail(message);
+    }, [isReceiptError, receiptError, tx.fail]);
+
+    useEffect(() => {
+        hasConfirmedRef.current = false;
+        hasFailedReceiptRef.current = false;
+    }, [txHash]);
 
     const {
         register,
@@ -79,9 +118,13 @@ export function CreatePostForm() {
             });
             setTxHash(hash);
             tx.submit(hash);
-            tx.confirm();
         } catch (err) {
             const msg = err instanceof Error ? err.message : "Unknown error";
+            reportError(err, {
+                operation: "createPostSubmit",
+                route: "/post",
+                chainId: walletClient?.chain?.id,
+            });
             tx.fail(msg);
         }
     };

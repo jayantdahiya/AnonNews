@@ -1,6 +1,9 @@
 import { ANONEWS_ABI, CONTRACT_ADDRESS } from "./client";
 
 import { getRpcFallbackClient } from "@/src/lib/rpc/fallback-client";
+import { ContractCallError, RpcUnavailableError } from "@/src/lib/errors/app-error";
+import { reportError } from "@/src/lib/errors/report-error";
+import { emitCounter } from "@/src/lib/metrics/emit";
 
 import type { PostOnChain } from "@/src/lib/news/types";
 
@@ -13,11 +16,33 @@ export async function fetchAllNewsOnChain(): Promise<PostOnChain[]> {
     const primaryRpcUrl = process.env.NEXT_PUBLIC_RPC_URL;
     const rpcClient = getRpcFallbackClient(chainId, primaryRpcUrl);
 
-    const result = await rpcClient.readContract({
-        address: CONTRACT_ADDRESS,
-        abi: ANONEWS_ABI,
-        functionName: "getAllNews",
-    });
+    let result: unknown;
+
+    try {
+        result = await rpcClient.readContract({
+            address: CONTRACT_ADDRESS,
+            abi: ANONEWS_ABI,
+            functionName: "getAllNews",
+        });
+    } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown contract read failure";
+        const appError = message.includes("[rpc]")
+            ? new RpcUnavailableError(message, { operation: "getAllNews", chainId }, error)
+            : new ContractCallError(message, { operation: "getAllNews", chainId }, error);
+
+        reportError(appError, {
+            operation: "fetchAllNewsOnChain",
+            route: "/news",
+            chainId,
+        });
+        emitCounter("client.error.count", {
+            operation: "fetchAllNewsOnChain",
+            chainId,
+            code: appError.code,
+        });
+
+        throw appError;
+    }
 
     // Cast: the ABI typing returns readonly tuples, we map to our type
     return (result as readonly {

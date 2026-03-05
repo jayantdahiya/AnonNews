@@ -71,6 +71,13 @@ describe("CreatePostForm", () => {
       getAddresses: vi.fn().mockResolvedValue([account]),
     };
     useWalletClientMock.mockReturnValue({ data: walletClient } as unknown as ReturnType<typeof useWalletClient>);
+    useWaitForTransactionReceiptMock.mockReturnValue({
+      isLoading: false,
+      isSuccess: true,
+      isError: false,
+      data: { confirmations: 1 },
+      error: undefined,
+    } as unknown as ReturnType<typeof useWaitForTransactionReceipt>);
     submitPostMock.mockResolvedValue(txHash);
     const user = userEvent.setup();
 
@@ -89,6 +96,31 @@ describe("CreatePostForm", () => {
       }),
     );
     expect(mockRouterPush).toHaveBeenCalledWith("/news");
+  });
+
+  it("does not route to /news until receipt is confirmed", async () => {
+    const account = "0x1234567890abcdef1234567890abcdef12345678";
+    const txHash = "0xbeef" as `0x${string}`;
+    const walletClient = {
+      getAddresses: vi.fn().mockResolvedValue([account]),
+    };
+    useWalletClientMock.mockReturnValue({ data: walletClient } as unknown as ReturnType<typeof useWalletClient>);
+    useWaitForTransactionReceiptMock.mockReturnValue({
+      isLoading: false,
+      isSuccess: false,
+      isError: false,
+      data: undefined,
+      error: undefined,
+    } as unknown as ReturnType<typeof useWaitForTransactionReceipt>);
+    submitPostMock.mockResolvedValue(txHash);
+    const user = userEvent.setup();
+
+    renderWithProviders(<CreatePostForm />);
+    await fillValidForm(user);
+    await user.click(screen.getByRole("button", { name: /publish to blockchain/i }));
+
+    await waitFor(() => expect(submitPostMock).toHaveBeenCalledTimes(1));
+    expect(mockRouterPush).not.toHaveBeenCalled();
   });
 
   it("surfaces submit failures and re-enables the submit button", async () => {

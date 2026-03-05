@@ -1,6 +1,6 @@
 # AnonNews Task Tracker
 
-Last updated: 2026-03-05 (Phase 4 Task 1 RPC fallback and health policy complete)
+Last updated: 2026-03-05 (Phase 4 Tasks 1-5 complete)
 
 ## Status Legend
 
@@ -56,10 +56,10 @@ Parity: [route-parity-matrix.md](./plans/parity/route-parity-matrix.md)
 Source: [2026-02-27-phase-4-reliability-security-observability-implementation.md](./plans/2026-02-27-phase-4-reliability-security-observability-implementation.md)
 
 - [x] Task 1: Implement RPC fallback and health policy (`packages/shared/src/rpc/endpoints.ts`, `apps/web/src/lib/rpc/fallback-client.ts`, `apps/web/src/lib/rpc/health-check.ts`, `apps/web/src/lib/contracts/read.ts`)
-- [ ] Task 2: Standardize transaction state machine in UI
-- [ ] Task 3: Error boundaries and structured error reporting
-- [ ] Task 4: Add security and dependency controls
-- [ ] Task 5: Observability dashboards and alerts
+- [x] Task 2: Standardize transaction state machine in UI (`apps/web/src/lib/tx/use-transaction-state-machine.ts`, receipt-driven flow in `create-post-form.tsx` and `vote-button.tsx`)
+- [x] Task 3: Error boundaries and structured error reporting (`apps/web/app/error.tsx`, `apps/web/app/global-error.tsx`, `apps/web/src/lib/errors/app-error.ts`, `apps/web/src/lib/errors/report-error.ts`)
+- [x] Task 4: Add security and dependency controls (`.github/workflows/security.yml`, `apps/web/.npm-audit-baseline.json`, existing contracts slither checks retained)
+- [x] Task 5: Observability dashboards and alerts (`apps/web/src/lib/metrics/emit.ts`, `docs/operations/observability-metrics.md`, `docs/operations/alerts-runbook.md`)
 
 ## Phase 5 - Delivery System and Cutover
 Source: [2026-02-27-phase-5-delivery-system-cutover-implementation.md](./plans/2026-02-27-phase-5-delivery-system-cutover-implementation.md)
