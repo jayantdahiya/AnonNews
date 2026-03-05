@@ -1,0 +1,10 @@
+{
+  "contractName": "AnonNews",
+  "address": "0xc9f8a0ab6a35eca39500aedf5d79255aa3b015f7",
+  "chainId": 11155111,
+  "txHash": "0x77794018fade8bbaa920e60efe5156da36ca095cb840e95c6a1b333900dfe644",
+  "deployer": null,
+  "deployedAt": "+058134-12-22T00:20:59.000Z",
+  "rpcAlias": "ethSepolia",
+  "verified": false
+}

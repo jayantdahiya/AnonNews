@@ -1,0 +1,131 @@
+name: contracts-quality
+
+on:
+  pull_request:
+    paths:
+      - "packages/contracts/**"
+      - "packages/shared/src/abi/**"
+      - "packages/shared/src/generated/**"
+      - ".github/workflows/contracts-quality.yml"
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "packages/contracts/**"
+      - "packages/shared/src/abi/**"
+      - "packages/shared/src/generated/**"
+      - ".github/workflows/contracts-quality.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  contracts-build-test-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Bootstrap contract libraries
+        run: pnpm --filter @anonnews/contracts bootstrap
+
+      - name: Compile contracts
+        run: pnpm --filter @anonnews/contracts compile
+
+      - name: Run contract tests
+        run: pnpm --filter @anonnews/contracts test
+
+      - name: Check Solidity formatting
+        run: pnpm --filter @anonnews/contracts lint
+
+      - name: Produce gas report
+        run: pnpm --filter @anonnews/contracts test:gas | tee contracts-gas-report.txt
+
+      - name: Upload gas report
+        uses: actions/upload-artifact@v4
+        with:
+          name: contracts-gas-report
+          path: contracts-gas-report.txt
+
+  contracts-abi-drift:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Bootstrap contract libraries
+        run: pnpm --filter @anonnews/contracts bootstrap
+
+      - name: Compile contracts
+        run: pnpm --filter @anonnews/contracts compile
+
+      - name: Verify ABI export drift
+        run: pnpm --filter @anonnews/contracts abi:check
+
+  contracts-slither:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Setup Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Bootstrap contract libraries
+        run: pnpm --filter @anonnews/contracts bootstrap
+
+      - name: Slither analysis
+        uses: crytic/slither-action@v0.4.0
+        with:
+          target: "packages/contracts/src"
+          slither-config: "packages/contracts/slither.config.json"
+          fail-on: medium

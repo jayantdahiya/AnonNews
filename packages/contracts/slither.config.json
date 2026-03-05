@@ -1,0 +1,9 @@
+{
+  "solc_remaps": [
+    "@openzeppelin/=lib/openzeppelin-contracts/",
+    "forge-std/=lib/forge-std/src/"
+  ],
+  "exclude_informational": true,
+  "exclude_low": true,
+  "filter_paths": "test|script|lib|node_modules|broadcast|out"
+}

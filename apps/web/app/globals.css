@@ -2,32 +2,63 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    --background: 46 33% 93%;
+    --foreground: 210 6% 12%;
+    --card: 46 33% 93%;
+    --card-foreground: 210 6% 12%;
+    --popover: 46 33% 93%;
+    --popover-foreground: 210 6% 12%;
+    --primary: 210 6% 12%;
+    --primary-foreground: 46 33% 93%;
+    --secondary: 0 0% 90%;
+    --secondary-foreground: 210 6% 12%;
+    --muted: 0 0% 90%;
+    --muted-foreground: 215 16% 47%;
+    --accent: 0 0% 90%;
+    --accent-foreground: 210 6% 12%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 46 33% 93%;
+    --border: 210 6% 12%;
+    --input: 210 6% 12%;
+    --ring: 210 6% 12%;
+    --radius: 0rem;
+  }
+
+  .dark {
+    --background: 210 6% 12%;
+    --foreground: 210 33% 96%;
+    --card: 210 6% 12%;
+    --card-foreground: 210 33% 96%;
+    --popover: 210 6% 12%;
+    --popover-foreground: 210 33% 96%;
+    --primary: 210 33% 96%;
+    --primary-foreground: 210 6% 12%;
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 33% 96%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 65%;
+    --accent: 217 33% 17%;
+    --accent-foreground: 210 33% 96%;
+    --destructive: 0 63% 31%;
+    --destructive-foreground: 210 33% 96%;
+    --border: 210 33% 96%;
+    --input: 210 33% 96%;
+    --ring: 210 33% 96%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
   }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@layer components {
+  .brutalist-border {
+    @apply border-4 border-dashed shadow-lg;
   }
 }

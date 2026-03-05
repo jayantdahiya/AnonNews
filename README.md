@@ -97,6 +97,55 @@ The main motivation behind this project is to remove under the table business of
    - The voteFunction then interacts with the smart contract and triggers the `voteNews()` function
    - `voteNews()` takes news[id] as param and increaments the votes of the `post[id]` on the smart contract. 
 
+# Developer Setup (Monorepo)
+
+AnonNews is now organized as a pnpm workspace monorepo.
+
+- `apps/web`: canonical Next.js frontend
+- `packages/contracts`: Foundry smart contracts
+- `packages/shared`: shared chain/contract constants and types
+- `frontend`: legacy React app (read-only during migration)
+
+Install dependencies from the repository root:
+
+```bash
+pnpm install
+```
+
+Common root commands:
+
+```bash
+# Web
+pnpm dev:web
+pnpm lint:web
+pnpm typecheck:web
+pnpm build:web
+
+# Contracts
+pnpm contracts:compile
+pnpm contracts:test
+pnpm contracts:lint
+pnpm contracts:abi
+
+# Contracts deploy helpers
+pnpm --filter @anonnews/contracts deploy:base-sepolia
+pnpm --filter @anonnews/contracts deploy:base
+
+# Shared
+pnpm shared:build
+
+# Full verification gate
+pnpm verify
+```
+
+Web commands above (`dev:web`, `lint:web`, `typecheck:web`, `build:web`) automatically run `shared:build` first so `@anonnews/shared` dist artifacts are available.
+
+`apps/web` requires environment variables defined in `apps/web/.env.example`.
+
+`pnpm verify` includes web build, so it also requires valid web environment variables.
+
+`packages/contracts` commands require Foundry CLI tools (`forge`, `cast`, `anvil`) to be installed locally.
+
 # How to use
 
 > Note: This project is currently on the `Polygon Mumbai Testnet`

@@ -1,29 +1,27 @@
 {
-  "name": "hardhat-project",
-  "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^1.0.2",
-    "@nomiclabs/hardhat-ethers": "^2.0.6",
-    "@nomiclabs/hardhat-etherscan": "^3.0.3",
-    "@nomiclabs/hardhat-waffle": "^2.0.3",
-    "chai": "^4.3.6",
-    "dotenv": "^16.0.1",
-    "eslint": "^7.32.0",
-    "eslint-config-prettier": "^8.5.0",
-    "eslint-config-standard": "^16.0.3",
-    "eslint-plugin-import": "^2.26.0",
-    "eslint-plugin-node": "^11.1.0",
-    "eslint-plugin-prettier": "^3.4.1",
-    "eslint-plugin-promise": "^5.2.0",
-    "ethereum-waffle": "^3.4.4",
-    "ethers": "^5.6.8",
-    "hardhat": "^2.9.6",
-    "hardhat-gas-reporter": "^1.0.8",
-    "prettier": "^2.6.2",
-    "prettier-plugin-solidity": "^1.0.0-beta.13",
-    "solhint": "^3.3.7",
-    "solidity-coverage": "^0.7.21"
-  },
-  "dependencies": {
-    "@openzeppelin/contracts": "^4.6.0"
+  "name": "@anonnews/contracts",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "bootstrap": "forge install foundry-rs/forge-std && forge install OpenZeppelin/openzeppelin-contracts",
+    "compile": "forge build",
+    "typecheck": "forge build",
+    "test": "forge test",
+    "test:gas": "forge test --gas-report",
+    "lint": "forge fmt --check",
+    "fmt": "forge fmt",
+    "deploy:base-sepolia": "forge script script/Deploy.s.sol --rpc-url baseSepolia --broadcast --verify",
+    "deploy:base": "forge script script/Deploy.s.sol --rpc-url base --broadcast --verify",
+    "deploy:eth-sepolia": "forge script script/Deploy.s.sol --rpc-url ethSepolia --broadcast",
+    "manifest:base-sepolia": "node scripts/write-deployment-manifest.mjs base-sepolia AnonNews",
+    "manifest:base": "node scripts/write-deployment-manifest.mjs base-mainnet AnonNews",
+    "manifest:eth-sepolia": "node scripts/write-deployment-manifest.mjs eth-sepolia AnonNews",
+    "deploy:finalize:base-sepolia": "pnpm deploy:base-sepolia && pnpm manifest:base-sepolia",
+    "deploy:finalize:base": "pnpm deploy:base && pnpm manifest:base",
+    "deploy:finalize:eth-sepolia": "pnpm deploy:eth-sepolia && pnpm manifest:eth-sepolia",
+    "verify:base-sepolia": "forge verify-contract --chain base-sepolia --watch",
+    "verify:base": "forge verify-contract --chain base --watch",
+    "abi:export": "node scripts/export-abi.mjs",
+    "abi:check": "pnpm abi:export && git diff --exit-code ../shared/src/abi ../shared/src/generated"
   }
 }

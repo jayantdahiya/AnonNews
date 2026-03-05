@@ -2,61 +2,95 @@
 
 ## Project Overview
 
-AnonNews is a decentralized news platform with three main parts:
+AnonNews is a decentralized news platform organized as a workspace monorepo.
 
-- `frontend/`: React app (`react-scripts`) for the primary dApp frontend.
-- `web/anon-news/`: Next.js 14 + TypeScript app.
-- `backend/Smart Contract/`: Hardhat smart contract workspace.
+Canonical active workspaces:
 
-Treat this repo as a multi-project workspace. Run commands from the correct subdirectory.
+- `apps/web`: Next.js 14 + TypeScript app (canonical frontend).
+- `packages/contracts`: Hardhat smart contract workspace.
+- `packages/shared`: Shared chain/contract metadata and types.
+
+Legacy workspace:
+
+- `frontend/`: React app retained as read-only reference during migration.
 
 ## Setup Commands
 
-- Frontend app:
-  - `cd frontend && npm install`
-- Next.js web app:
-  - `cd web/anon-news && npm install`
-- Smart contracts:
-  - `cd "backend/Smart Contract" && npm install`
+From repo root:
 
-If you need all parts ready, install dependencies in all three folders.
+- Install all workspace dependencies:
+  - `pnpm install`
+
+Package-specific installs (if needed):
+
+- `cd apps/web && pnpm install`
+- `cd packages/contracts && pnpm install`
+- `cd packages/shared && pnpm install`
 
 ## Development Commands
 
-- Frontend app:
-  - `cd frontend && npm start`
-- Next.js web app:
-  - `cd web/anon-news && npm run dev`
-- Smart contracts (local check):
-  - `cd "backend/Smart Contract" && npx hardhat compile`
+From repo root:
+
+- Web app:
+  - `pnpm dev:web`
+- Web build:
+  - `pnpm build:web`
+- Web lint/typecheck:
+  - `pnpm lint:web`
+  - `pnpm typecheck:web`
+
+`dev:web`, `lint:web`, `typecheck:web`, and `build:web` automatically run `shared:build` first so `@anonnews/shared` dist artifacts are always present.
+
+- Contracts:
+  - `pnpm contracts:compile`
+  - `pnpm contracts:test`
+  - `pnpm contracts:lint`
+
+- Shared package:
+  - `pnpm shared:build`
 
 ## Testing & Validation
 
-Run checks only for the part you changed, then run adjacent checks when changes cross boundaries.
+Run checks for only the package(s) changed, then run cross-package checks when changes span boundaries.
 
-- Frontend app tests:
-  - `cd frontend && npm test -- --watch=false`
-- Next.js lint:
-  - `cd web/anon-news && npm run lint`
-- Smart contract tests:
-  - `cd "backend/Smart Contract" && npx hardhat test`
+- Web checks:
+  - `pnpm --filter @anonnews/web lint`
+  - `pnpm --filter @anonnews/web typecheck`
+  - `pnpm --filter @anonnews/web build`
 
-For contract deployment scripts:
+- Shared checks:
+  - `pnpm --filter @anonnews/shared build`
 
-- Local run script:
-  - `cd "backend/Smart Contract" && npx hardhat run scripts/run.js`
-- Mumbai deploy (requires env vars):
-  - `cd "backend/Smart Contract" && npx hardhat run scripts/deploy.js --network mumbai`
+- Contracts checks:
+  - `pnpm --filter @anonnews/contracts lint`
+  - `pnpm --filter @anonnews/contracts compile`
+  - `pnpm --filter @anonnews/contracts test`
+
+- End-to-end workspace gate:
+  - `pnpm verify`
+
+`pnpm verify` includes web build, so it requires valid web environment variables from `apps/web/.env.example`.
 
 ## Environment & Secrets
 
 Do not commit secrets. Keep them in local environment files.
 
-Smart contract workspace expects:
+`apps/web` expects:
+
+- `NEXT_PUBLIC_APP_URL`
+- `NEXT_PUBLIC_CHAIN_ID`
+- `NEXT_PUBLIC_RPC_URL`
+- `NEXT_PUBLIC_CONTRACT_ADDRESS`
+- `NEXT_PUBLIC_ALCHEMY_API_KEY`
+- `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID`
+- `INFURA_PROJECT_ID`
+- `INFURA_PROJECT_SECRET`
+
+`packages/contracts` expects:
 
 - `ALCHEMY_URL`
 - `PRIVATE_KEY`
-- `POLYGONSCAN_API_KEY`
+- `BASESCAN_API_KEY`
 
 Never hardcode private keys, RPC URLs, or API tokens in source files.
 
@@ -64,13 +98,18 @@ Never hardcode private keys, RPC URLs, or API tokens in source files.
 
 - Keep changes scoped to the relevant subproject.
 - Prefer small, targeted edits over broad refactors.
-- Follow existing style in each directory rather than introducing new patterns.
+- Follow existing style in each directory.
 - Do not rename/move directories unless explicitly requested.
-- Be careful with paths containing spaces (quote `"backend/Smart Contract"` in shell commands).
+- Keep `frontend/` unchanged unless explicitly requested.
 
 ## PR / Commit Guidance
 
 - Use focused commit messages that explain intent and impact.
-- Include what area changed (`frontend`, `web/anon-news`, or `backend/Smart Contract`).
-- Before opening a PR, run the relevant tests/lint commands listed above.
-- Mention any skipped checks and why they were skipped.
+- Include changed area(s): `apps/web`, `packages/contracts`, `packages/shared`, or `frontend`.
+- Before opening a PR, run relevant checks listed above.
+- Mention any skipped checks and why.
+
+## Documentation Maintenance
+
+- Keep `docs/tasks.md` as the source of truth for roadmap and execution status.
+- Whenever a feature is marked as completed, update the corresponding checklist/status in `docs/tasks.md` in the same change.

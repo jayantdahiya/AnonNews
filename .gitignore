@@ -31,4 +31,6 @@ apps/web/.env.production
 .DS_Store
 
 # Editor
-.github
+.github/*
+!.github/workflows/
+!.github/workflows/**
